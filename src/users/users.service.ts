@@ -2,23 +2,28 @@ import { Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../prisma/prisma.service'
 import { CreateUserDto } from './dto/create-user.dto'
 import { UpdateUserDto } from './dto/update-user.dto'
+import * as bcrypt from 'bcrypt'
 
 @Injectable()
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
-  async create(data: CreateUserDto) 
-  {
-    return this.prisma.user.create({ data })
+  async create(data: CreateUserDto) {
+    const hashedPassword = await bcrypt.hash(data.password, 10)
+
+    return this.prisma.user.create({
+      data: {
+        ...data,
+        password: hashedPassword,
+      },
+    })
   }
 
-  async findAll() 
-  {
+  async findAll() {
     return this.prisma.user.findMany()
   }
 
-  async findOne(id: number) 
-  {
+  async findOne(id: number) {
     const user = await this.prisma.user.findUnique({
       where: { id },
     })
@@ -30,9 +35,8 @@ export class UsersService {
     return user
   }
 
-  async update(id: number, data: UpdateUserDto) 
-  {
-    await this.findOne(id) // garante que existe
+  async update(id: number, data: UpdateUserDto) {
+    await this.findOne(id)
 
     return this.prisma.user.update({
       where: { id },
@@ -40,9 +44,8 @@ export class UsersService {
     })
   }
 
-  async remove(id: number) 
-  {
-    await this.findOne(id) // garante que existe
+  async remove(id: number) {
+    await this.findOne(id)
 
     return this.prisma.user.delete({
       where: { id },
